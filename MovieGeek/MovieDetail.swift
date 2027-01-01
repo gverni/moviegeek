@@ -24,7 +24,8 @@ struct MovieDetail: View {
                     }
                 VStack(alignment: .leading, spacing: 22) {
                     summary
-                    MovieListActions(movie: movie)
+                    MovieListActions(movie: movie, runtime: film.runtime,
+                                     loadingRuntime: film.runtime == nil && loaded == nil && errorMessage == nil)
                     if let overview = film.overview, !overview.isEmpty {
                         Text(overview)
                             .foregroundStyle(.white.opacity(0.81))

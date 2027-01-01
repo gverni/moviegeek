@@ -2,39 +2,39 @@ import SwiftUI
 
 struct MovieListActions: View {
     let movie: Movie
+    let runtime: Int?
+    let loadingRuntime: Bool
     @Environment(Library.self) private var library
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var editor: MovieList?
     @State private var selection: MovieEntry?
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10))
-                                                 : AnyLayout(HStackLayout(spacing: 12))
+        let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(spacing: 10))
+                                         : AnyLayout(HStackLayout(spacing: 12))
+        let bookmarked = library.lists.entry(for: movie, in: .watchlist) != nil
+        let history = library.lists.history(for: movie)
         layout {
-            ForEach(MovieList.allCases) { list in
-                let saved = library.lists.entry(for: movie, in: list) != nil
-                let again = saved && list == .watched
-                Button {
-                    editor = list
-                } label: {
-                    Label(again ? "Watch again" : list.title, systemImage: again ? "arrow.clockwise" : (saved ? list.icon + ".fill" : list.icon))
-                        .lineLimit(1).minimumScaleFactor(0.75)
-                        .font(.headline)
-                        .foregroundStyle(saved ? Color.blurple : .white)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glass)
-                .controlSize(.large)
-                .accessibilityLabel(again ? "Watch again" : (saved ? list.editLabel : list.addLabel))
-                .accessibilityValue(saved ? "Saved" : "")
-                .sensoryFeedback(.selection, trigger: saved)
+            Button { editor = .watchlist } label: {
+                Label("Watchlist", systemImage: bookmarked ? "bookmark.fill" : "bookmark")
+                    .font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                    .foregroundStyle(bookmarked ? Color.blurple : .white)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .contentShape(Capsule())
             }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive())
+            .accessibilityLabel(bookmarked ? MovieList.watchlist.editLabel : MovieList.watchlist.addLabel)
+            .accessibilityValue(bookmarked ? "Saved" : "")
+            WatchingButton(movie: movie, runtime: runtime, loadingRuntime: loadingRuntime,
+                           watched: !history.isEmpty) { editor = .watched }
         }
         .sheet(item: $editor) { list in
-            MovieListEditor(movie: movie, list: list, existing: list == .watchlist ? library.lists.entry(for: movie, in: list) : nil)
+            MovieListEditor(movie: movie, list: list,
+                            existing: list == .watchlist ? library.lists.entry(for: movie, in: list) : nil,
+                            startedAt: library.reminders.active[movie.id]?.startedAt)
         }
 
-        let history = library.lists.history(for: movie)
         if !history.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 Label("Viewing history", systemImage: "clock.arrow.circlepath")
@@ -92,13 +92,13 @@ struct MovieListEditor: View {
     @State private var confirmRemoval = false
     @State private var saveFailed = false
 
-    init(movie: Movie, list: MovieList, existing: MovieEntry?) {
+    init(movie: Movie, list: MovieList, existing: MovieEntry?, startedAt: Date? = nil) {
         self.movie = movie
         self.list = list
         self.existing = existing
         watchlistNote = existing?.watchlistNote
         _text = State(initialValue: existing?.note ?? "")
-        _date = State(initialValue: existing?.viewing?.date ?? .now)
+        _date = State(initialValue: existing?.viewing?.date ?? startedAt ?? .now)
         _rating = State(initialValue: existing?.viewing?.rating)
     }
 
@@ -212,6 +212,9 @@ struct MovieListEditor: View {
             } else {
                 let viewing = list == .watched ? Viewing(date: date, rating: rating) : nil
                 try library.lists.save(MovieEntry(id: existing?.id ?? UUID(), movie: movie, note: text, viewing: viewing))
+                if !isEditing && list == .watched {
+                    library.reminders.cancel(movieID: movie.id)
+                }
             }
             dismiss()
         } catch {

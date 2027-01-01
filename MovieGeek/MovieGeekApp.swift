@@ -9,6 +9,7 @@ struct MovieGeekApp: App {
         WindowGroup {
             Group {
                 if let catalog = library.catalog {
+                    @Bindable var reminders = library.reminders
                     TabView {
                         Tab("Home", systemImage: "house") {
                             ExploreView(catalog: catalog)
@@ -21,6 +22,11 @@ struct MovieGeekApp: App {
                         }
                     }
                     .id(catalog.id)
+                    .task { await reminders.recoverNotifications() }
+                    .sheet(item: $reminders.editor) { reminder in
+                        MovieListEditor(movie: reminder.movie, list: .watched, existing: nil,
+                                        startedAt: reminder.startedAt)
+                    }
                 } else {
                     TokenView(mode: .setup)
                 }
@@ -37,6 +43,8 @@ final class Library {
     private(set) var catalog: Catalog?
     let lists: MovieLists
     let posters = PosterLoader()
+    let reminders: WatchingReminders
+    private let notificationDelegate: WatchingNotificationDelegate?
 
     private let tokenStore: TokenStore
     private let makeCatalog: (String) -> Catalog
@@ -46,9 +54,11 @@ final class Library {
         var file = URL.applicationSupportDirectory.appending(path: "MovieLibrary.json")
         var store = TokenStore(account: "tmdb-read-token")
         var factory: (String) -> Catalog = { Catalog(token: $0) }
+        var scheduler: any ReminderScheduling = SystemReminders()
 
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-uiTesting") {
+            scheduler = FixtureReminders()
             factory = Catalog.uiTest(token:)
             preferences = UserDefaults(suiteName: "MovieGeek.UITests")!
             file = URL.applicationSupportDirectory.appending(path: "UITestLibrary.json")
@@ -56,6 +66,7 @@ final class Library {
             if ProcessInfo.processInfo.arguments.contains("-resetUITests") {
                 try? store.save(nil)
                 preferences.removeObject(forKey: MovieLists.orderKey)
+                preferences.removeObject(forKey: WatchingReminders.storageKey)
                 try? FileManager.default.removeItem(at: file)
             }
         }
@@ -63,6 +74,9 @@ final class Library {
 
         makeCatalog = factory
         lists = MovieLists(file: file, defaults: preferences)
+        let reminders = WatchingReminders(scheduler: scheduler, defaults: preferences)
+        self.reminders = reminders
+        notificationDelegate = scheduler is SystemReminders ? WatchingNotificationDelegate(reminders: reminders) : nil
         tokenStore = store
         if let token = store.read(), !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             catalog = factory(token)

@@ -130,29 +130,56 @@ private struct WatchlistView: View {
     var body: some View {
         let lists = library.lists
         let entries = lists.entries(in: .watchlist)
+        let watching = library.reminders.active.values.sorted { $0.startedAt > $1.startedAt }
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Text("Watchlist").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                if !entries.isEmpty {
-                    Text(entries.count, format: .number)
-                        .font(.caption.bold()).monospacedDigit()
-                        .foregroundStyle(Color.blurple)
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Color.blurple.opacity(0.15), in: Capsule())
-                }
-                Spacer()
-                if !entries.isEmpty { orderMenu }
-            }
-            .padding(.horizontal, 20)
-            if lists.loadFailed {
-                ContentUnavailableView("Couldn’t read your movies", systemImage: "exclamationmark.triangle")
-            } else if entries.isEmpty {
-                ContentUnavailableView("Your watchlist is empty", systemImage: "bookmark",
-                                       description: Text("Tap Watchlist on a movie to save it here."))
+            if watching.isEmpty { header(count: entries.count) }
+            if watching.isEmpty && (lists.loadFailed || entries.isEmpty) {
+                emptyState
             } else {
-                ScrollView { PosterGrid(entries: entries).padding(.vertical, 12) }
-                    .id(lists.watchlistOrder)
+                ScrollView {
+                    if !watching.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Watching").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                            ForEach(watching) { reminder in
+                                WatchingRow(reminder: reminder)
+                            }
+                        }
+                        .padding(.horizontal, 20).padding(.bottom, 16)
+                        header(count: entries.count)
+                    }
+                    if lists.loadFailed || entries.isEmpty {
+                        emptyState
+                    } else {
+                        PosterGrid(entries: entries).padding(.vertical, 12)
+                    }
+                }
+                .id(lists.watchlistOrder)
             }
+        }
+    }
+
+    private func header(count: Int) -> some View {
+        HStack(spacing: 8) {
+            Text("Watchlist").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            if count > 0 {
+                Text(count, format: .number)
+                    .font(.caption.bold()).monospacedDigit()
+                    .foregroundStyle(Color.blurple)
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Color.blurple.opacity(0.15), in: Capsule())
+            }
+            Spacer()
+            if count > 0 { orderMenu }
+        }
+        .padding(.horizontal, 20)
+    }
+
+    @ViewBuilder private var emptyState: some View {
+        if library.lists.loadFailed {
+            ContentUnavailableView("Couldn’t read your movies", systemImage: "exclamationmark.triangle")
+        } else {
+            ContentUnavailableView("Your watchlist is empty", systemImage: "bookmark",
+                                   description: Text("Tap Watchlist on a movie to save it here."))
         }
     }
 

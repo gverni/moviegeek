@@ -34,7 +34,21 @@ The **Watched** tab shows one row per movie, ordered by the latest viewing date.
 
 **Save as watched** removes the current bookmark and attaches its note to the new viewing. To read it, open that viewing in the movie’s history. Add the movie back to your watchlist whenever you want to see it again. Editing an existing viewing leaves any newer bookmark in place. You can also touch and hold a poster or Watched row to access the list actions.
 
-MovieGeek keeps both lists on this device and never sends notes, viewing dates or personal ratings to TMDB. This development build starts a fresh library in `MovieLibrary.json`. It leaves data from earlier builds untouched and has no legacy importer.
+MovieGeek keeps both lists on this device and never sends notes, viewing dates or personal ratings to TMDB. Version 1.1 uses the same `MovieLibrary.json` file as version 1.0. Your watchlist and viewing history carry over when you update.
+
+## Watching now
+
+![Watching menu, first-use explanation and active reminder](Screenshots/Watching.png)
+
+When you start a movie, tap the chevron beside **Watched** or **Watch again** and choose **Watching now**. The main button still opens the viewing form directly. MovieGeek schedules one local reminder for the movie’s runtime plus 30 minutes, or three hours from the start if the runtime is unavailable. Starting a reminder leaves your watchlist and viewing history unchanged.
+
+MovieGeek uses notifications only for these movie reminders. The first time you choose **Watching now**, the app explains the reminder and shows the expected time. **Continue** opens the iOS permission request. **Not now** leaves permission undecided. If you decline in iOS, you can enable notifications later in Settings.
+
+Home shows **Watching** above the watchlist while you have movies in progress. MovieGeek stores these movies on your device, so clearing a notification, closing the viewing form or restarting the app keeps them available. Tap a movie in Watching to log it, or use its menu to **Stop watching** without adding a viewing.
+
+On the movie page, tap **Watching** to log the movie early or use its chevron to cancel the reminder. Saving a new viewing removes that movie from Watching and clears its reminder. Editing an existing viewing leaves it in place.
+
+Tap the notification or choose **Mark as watched** to open the viewing form with the date you started the movie. You can change the date before saving. **Remind me in 30 minutes** postpones the check-in.
 
 ## Find related movies
 
@@ -79,7 +93,18 @@ Queries go to TMDB and results use English-language metadata. This setup is desi
 
 ## Test
 
-Use **⌘U** in Xcode with the Debug configuration. The tests exercise token validation, storage across launches, disconnecting, the home watchlist, saved dates and sort order, movie and person searches, credit grouping, role filtering, shared movie searches, tab navigation, independent rewatches, notes, viewing dates, rating choices and CSV import and export, including the conversion prompt examples. UI tests use simulated responses, a separate Keychain entry and isolated movie lists. No real token is required for testing.
+Use **⌘U** in Xcode with the Debug configuration. The tests exercise token validation, storage across launches, disconnecting, the home watchlist, saved dates and sort order, movie and person searches, credit grouping, role filtering, shared movie searches, tab navigation, independent rewatches, notes, viewing dates, rating choices and CSV import and export, including the conversion prompt examples. Reminder tests cover timing, permission decisions, cancellation, postponement and opening the viewing form. UI tests use simulated TMDB responses, a separate Keychain entry, isolated movie lists and an in-memory notification scheduler. No real token or notification permission is required for testing.
+
+### Check notification launches
+
+Use a normal app build with notifications enabled to exercise the iOS delegate. In a simulator-only test copy you can shorten the trigger interval in `WatchingReminder.request(now:)` to 15 seconds.
+
+1. Choose **Watching now**, send MovieGeek to the background and tap the banner. Check that the viewing form opens and stays open.
+2. Cancel the form and confirm the movie is still under **Watching** on Home. Stop watching from the row menu.
+3. Start another reminder, terminate the app before it fires, then tap the notification. Check that the same form opens with the original start date. Save the viewing and confirm the movie leaves Watching and appears in Watched.
+4. On an iPhone, repeat from the Lock Screen. Also try clearing the alert and reopening MovieGeek manually. The movie should still be available on Home.
+
+If the app exits, match the tap time to a MovieGeek crash report in Xcode’s device logs. Check the faulting thread for the notification response callback and UIKit scene restoration.
 
 ## Credits
 

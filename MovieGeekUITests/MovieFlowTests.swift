@@ -337,6 +337,73 @@ final class MovieFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["rating-7"].isSelected)
     }
 
+    func testWatchingPermissionAndReminder() throws {
+        let app = try launch()
+        submit("fixture", in: app)
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 6))
+        field.tap()
+        field.typeText("Dune\n")
+        let movie = app.buttons["movie-693134"]
+        XCTAssertTrue(movie.waitForExistence(timeout: 6))
+        movie.tap()
+        let options = app.buttons["Watching options"]
+        XCTAssertTrue(options.waitForExistence(timeout: 5))
+        let explanation = app.alerts["A reminder after the movie"]
+        XCTAssertFalse(explanation.exists)
+        let start = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Watching now")).firstMatch
+        let active = app.buttons["Mark as watched"]
+        let normal = app.buttons["Add to watched"]
+        capture("Watched with chevron")
+        options.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        capture("Watching menu")
+        start.tap()
+        XCTAssertTrue(explanation.waitForExistence(timeout: 5))
+        capture("Reminder explanation")
+        explanation.buttons["Not now"].tap()
+        XCTAssertTrue(normal.waitForExistence(timeout: 5))
+        options.tap()
+        start.tap()
+        explanation.buttons["Continue"].tap()
+        XCTAssertTrue(active.waitForExistence(timeout: 5))
+        capture("Watching now")
+        options.tap()
+        app.buttons["Cancel reminder"].tap()
+        XCTAssertTrue(normal.waitForExistence(timeout: 5))
+        options.tap()
+        start.tap()
+        XCTAssertTrue(active.waitForExistence(timeout: 5))
+        XCTAssertFalse(explanation.exists)
+        active.tap()
+        app.buttons["Save as watched"].tap()
+        XCTAssertTrue(app.buttons["Watch again"].waitForExistence(timeout: 5))
+        options.tap()
+        start.tap()
+        XCTAssertTrue(active.waitForExistence(timeout: 5))
+        app.buttons["edit-viewing"].firstMatch.tap()
+        app.buttons["Save changes"].tap()
+        XCTAssertTrue(active.waitForExistence(timeout: 5))
+
+        // The fixture scheduler loses its requests on relaunch, just like a cleared banner.
+        app.terminate()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let row = app.buttons["watching-693134"]
+        XCTAssertTrue(row.waitForExistence(timeout: 8))
+        capture("Watching on Home")
+        row.tap()
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        app.buttons["Save as watched"].tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Your watchlist is empty"].waitForExistence(timeout: 8))
+        XCTAssertFalse(row.exists)
+    }
+
     func testRewatchAndDeleteOneViewing() throws {
         let app = try launch()
         submit("fixture", in: app)

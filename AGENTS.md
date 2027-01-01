@@ -31,6 +31,7 @@ Run tests that cover the behavior you changed. For UI changes, check the affecte
 
 - `MovieGeekTests/` uses Swift Testing. Inject a `Catalog.Transport` for TMDB responses and use temporary files and isolated defaults for persistence tests.
 - `MovieGeekUITests/MovieFlowTests.swift` uses XCTest. Its Debug launch helper passes `-uiTesting` and `-resetUITests` and supplies `fixture/3/...` responses. Omit the reset flag when testing a relaunch. Tests have their own Keychain account, defaults and library file. No real TMDB token is needed.
+- UI tests use an in-memory reminder scheduler. For changes to notification handling, also follow [Check notification launches](README.md#check-notification-launches) to exercise the system delegate from the background and on cold launch.
 
 ## Where to work
 
@@ -43,6 +44,7 @@ App sources are in `MovieGeek/`. Follow the existing SwiftUI and Observation pat
 | Home, search and pagination | `ExploreView.swift`, `PagedResults.swift` |
 | Movie and person details, shared credits | `MovieDetail.swift`, `PersonDetail.swift`, `Collaborators.swift`, `RelatedMovies.swift` |
 | Library, viewing history and ratings | `MovieLists.swift`, `MovieListEditor.swift`, `WatchedView.swift` |
+| Watching, local reminders and notification actions | `WatchingButton.swift`, `WatchingReminders.swift`, `MovieGeekApp.swift`, `ExploreView.swift` |
 | Shared artwork, poster recovery and colors | `Components.swift`, `MoviePoster.swift` |
 | CSV files, import preview and merge | `MovieCSV.swift`, `SettingsView.swift`, `MovieLists.swift` |
 
@@ -54,6 +56,9 @@ App sources are in `MovieGeek/`. Follow the existing SwiftUI and Observation pat
 - Validate a replacement TMDB read token before saving it. Disconnect removes the token and keeps both lists. Keep tokens, personal CSVs and real viewing data out of source control, logs and test fixtures. Send only catalog queries and IDs to TMDB, never personal notes, ratings or viewing dates.
 - A movie can have one bookmark and many viewings. Each viewing has a stable UUID and calendar date, even when two screenings share a day. Watched shows one row per movie with its latest viewing and count.
 - Logging a new viewing consumes the current bookmark and retains its note. Editing a viewing preserves any later bookmark. Editing a bookmark preserves its save timestamp. Keep ratings and reviews optional. Selecting 7 manually offers 6, 7 or 8. Imported ratings bypass the prompt.
+- Keep the main Watched button a direct path to logging. Its chevron offers **Watching now**. Explain the purpose before requesting notification permission on first use. Schedule one local reminder per movie at runtime plus 30 minutes, with a three-hour fallback. Snoozing adds 30 minutes and preserves the original start date.
+- Home shows active Watching sessions above the watchlist. Persist them in local defaults independently of pending notifications. Delivery, dismissal, relaunch and editing a past viewing must preserve the session. Only a successful new viewing or explicit cancellation clears it.
+- Finish the notification response callback exactly once on the main actor. UIKit can restore the scene synchronously during completion. Keep movie action haptics disabled after the observed delay opening a movie on iPhone. Test first-tap performance on hardware before reintroducing them.
 - Keep writes to `MovieLibrary.json` atomic. Protect unreadable libraries from being overwritten. For imports, validate all selected files before preview, save only after confirmation, skip existing UUIDs and duplicate bookmarks, and preserve active bookmarks when importing history.
 - Import runs offline. Resolve missing poster paths lazily by TMDB movie ID as saved rows appear. Share the path across viewings and bookmarks without overwriting edits made during the request.
 

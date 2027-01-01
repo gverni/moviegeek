@@ -126,7 +126,9 @@ struct MovieMenu: ViewModifier {
             }
         }
         .sheet(item: $editor) { list in
-            MovieListEditor(movie: movie, list: list, existing: list == .watchlist ? library.lists.entry(for: movie, in: list) : nil)
+            MovieListEditor(movie: movie, list: list,
+                            existing: list == .watchlist ? library.lists.entry(for: movie, in: list) : nil,
+                            startedAt: library.reminders.active[movie.id]?.startedAt)
         }
     }
 }
