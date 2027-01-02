@@ -13,14 +13,14 @@ struct MovieDetail: View {
     // Carry the poster into new viewings and reminders without copying the full credits.
     private var libraryMovie: Movie {
         var item = movie
-        item.posterPath = film.posterPath
+        item.posterPath = library.posters.path(for: film, lists: library.lists)
         return item
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Artwork(path: film.backdropPath ?? film.posterPath, kind: .scene)
+                Artwork(path: film.backdropPath ?? libraryMovie.posterPath, kind: .scene)
                     .frame(height: widthClass == .regular ? 390 : 285)
                     .overlay {
                         LinearGradient(stops: [
@@ -83,9 +83,7 @@ struct MovieDetail: View {
             do {
                 guard let detail = try await library.catalog?.detail(for: movie) else { return }
                 loaded = detail
-                if let path = detail.posterPath {
-                    try? library.lists.savePoster(path, for: movie.id)
-                }
+                library.posters.recordDetail(detail, lists: library.lists)
             } catch {
                 if !Task.isCancelled { errorMessage = error.localizedDescription }
             }
@@ -97,7 +95,8 @@ struct MovieDetail: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
             : AnyLayout(HStackLayout(alignment: .bottom, spacing: 18))
         return layout {
-            Artwork(path: film.posterPath, kind: .poster)
+            // The detail request already fetches this poster along with the credits.
+            Artwork(path: libraryMovie.posterPath, kind: .poster)
                 .aspectRatio(2/3, contentMode: .fit)
                 .frame(width: widthClass == .regular ? 156 : 112)
                 .clipShape(.rect(cornerRadius: 12))

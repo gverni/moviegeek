@@ -75,6 +75,58 @@ struct MoviePosterTests {
         #expect(reloaded.history(for: movie).last?.movie.posterPath == "/dune.jpg")
     }
 
+    @Test func unsavedMoviesShareOneLookupAndCanBeSavedLater() async throws {
+        let file = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let prefs = try #require(UserDefaults(suiteName: file.lastPathComponent))
+        let lists = MovieLists(file: file, defaults: prefs)
+        let movie = try #require(sample().first).movie
+        let requests = Requests()
+        let catalog = Catalog(token: "test") { request in
+            try await requests.respond(to: request, results: [#"{"id":438631,"poster_path":"/dune.jpg"}"#])
+        }
+        let loader = PosterLoader()
+        async let search: Void = loader.load(movie.id, catalog: catalog, lists: lists)
+        async let credit: Void = loader.load(movie.id, catalog: catalog, lists: lists)
+        _ = await (search, credit)
+        #expect(loader.path(for: movie, lists: lists) == "/dune.jpg")
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+
+        try lists.apply(lists.preview(try sample()))
+        await loader.load(movie.id, catalog: catalog, lists: lists)
+        #expect(await requests.count == 1)
+        #expect(lists.history(for: movie).map(\.movie.posterPath) == ["/dune.jpg", "/dune.jpg"])
+        #expect(PosterLoader().path(for: movie, lists: lists) == "/dune.jpg")
+    }
+
+    @Test func detailsAndResultsSupplyPostersWithoutAnotherRequest() async throws {
+        let file = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let prefs = try #require(UserDefaults(suiteName: file.lastPathComponent))
+        let lists = MovieLists(file: file, defaults: prefs)
+        let entries = try sample()
+        try lists.apply(lists.preview(entries))
+        var detail = try #require(entries.first).movie
+        detail.posterPath = ""
+        let reminder = WatchingReminder(movie: detail, runtime: nil)
+        let loader = PosterLoader()
+        let catalog = Catalog(token: "test") { _ in
+            Issue.record("Unexpected extra poster lookup")
+            throw CatalogError.unavailable
+        }
+        loader.recordDetail(detail, lists: lists)
+        await loader.load(detail.id, catalog: catalog, lists: lists)
+        #expect(loader.path(for: detail, lists: lists) == nil)
+
+        loader.remember("/result.jpg", for: detail.id, lists: lists)
+        #expect(loader.path(for: reminder.movie, lists: lists) == "/result.jpg")
+        #expect(lists.history(for: detail).map(\.movie.posterPath) == ["/result.jpg", "/result.jpg"])
+        detail.posterPath = "/detail.jpg"
+        loader.recordDetail(detail, lists: lists)
+        #expect(loader.path(for: detail, lists: lists) == "/detail.jpg")
+        #expect(lists.savedPoster(for: detail.id) == "/result.jpg")
+    }
+
     @Test func retryAfterFailureAndAvoidRepeatLookupsForMissingPosters() async throws {
         let file = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: file) }

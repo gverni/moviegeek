@@ -222,9 +222,16 @@ private struct CreditRow: View {
 
     private var row: some View {
         HStack(spacing: 14) {
-            Artwork(path: work.posterPath, kind: .poster)
-                .frame(width: 48, height: 72)
-                .clipShape(.rect(cornerRadius: 8))
+            Group {
+                if let movie = work.movie {
+                    MoviePoster(movie: movie)
+                } else {
+                    // TV and movie IDs can overlap on TMDB.
+                    Artwork(path: work.posterPath, kind: .poster)
+                }
+            }
+            .frame(width: 48, height: 72)
+            .clipShape(.rect(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 4) {
                 Text(work.title).font(.headline)
                 if !work.roles.isEmpty {

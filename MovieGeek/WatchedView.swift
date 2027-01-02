@@ -48,7 +48,7 @@ struct WatchedRow: View {
             MovieDetail(movie: entry.movie)
         } label: {
             HStack(spacing: 16) {
-                MoviePoster(movie: entry.movie, saved: true)
+                MoviePoster(movie: entry.movie)
                     .frame(width: 72, height: 108)
                     .clipShape(.rect(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 6) {

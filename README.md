@@ -95,7 +95,9 @@ Open **Settings → Export movies** and save either list to Files. Save both to 
 
 Open **Settings → Import MovieGeek CSV** to select either or both files. MovieGeek checks the whole selection on device, then shows proposed additions and a duplicate count. Confirm to save everything in one operation or cancel to leave the library unchanged. A malformed file stops the entire import. The import itself runs offline and trusts the supplied TMDB movie IDs.
 
-When a saved movie has no poster path, Home, Watched and Stats look it up by ID as you scroll. MovieGeek saves the path for all viewings and bookmarks of that movie, including previously imported entries. If TMDB has no poster or the network is unavailable, the row keeps its placeholder.
+MovieGeek checks for missing posters wherever a movie appears, including search results, filmographies, related movies, Watching, Stats and the list editors. It reuses known poster paths and looks up missing ones by TMDB movie ID as you browse. Opening movie details also supplies artwork from the same request that loads credits.
+
+Recovered paths fill in missing artwork for all viewings and bookmarks of that movie, including previously imported entries. Browsing alone never adds a movie to your library. If TMDB has no poster, MovieGeek keeps the placeholder and skips repeat poster lookups for that movie during the session. Network failures can retry the next time you see the movie.
 
 Import keeps existing data. A known entry UUID is skipped, as is any bookmark for an already bookmarked movie. New viewing UUIDs are independent, even for the same movie on the same date. Importing historical viewings preserves active bookmarks. Keep the IDs unchanged to avoid duplicating viewings when you import the same data again.
 

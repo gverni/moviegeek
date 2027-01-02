@@ -65,7 +65,7 @@ struct MovieTile: View {
             MovieDetail(movie: movie)
         } label: {
             VStack(alignment: .leading, spacing: 0) {
-                MoviePoster(movie: movie, saved: entry != nil)
+                MoviePoster(movie: movie)
                     .aspectRatio(2/3, contentMode: .fit)
                     .clipShape(.rect(cornerRadius: 13))
                     .overlay { RoundedRectangle(cornerRadius: 13).strokeBorder(.white.opacity(0.1)) }

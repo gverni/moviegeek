@@ -10,7 +10,7 @@ struct WatchingRow: View {
                 library.reminders.editor = reminder
             } label: {
                 HStack(spacing: 12) {
-                    Artwork(path: reminder.movie.posterPath, kind: .poster)
+                    MoviePoster(movie: reminder.movie)
                         .frame(width: 48, height: 72)
                         .clipShape(.rect(cornerRadius: 8))
                     VStack(alignment: .leading, spacing: 4) {

@@ -62,7 +62,7 @@ App sources are in `MovieGeek/`. Follow the existing SwiftUI and Observation pat
 - Home shows active Watching sessions above the watchlist. Persist them in local defaults independently of pending notifications. Delivery, dismissal, relaunch and editing a past viewing must preserve the session. Only a successful new viewing or explicit cancellation clears it.
 - Finish the notification response callback exactly once on the main actor. UIKit can restore the scene synchronously during completion. Keep movie action haptics disabled after the observed delay opening a movie on iPhone. Test first-tap performance on hardware before reintroducing them.
 - Keep writes to `MovieLibrary.json` atomic. Protect unreadable libraries from being overwritten. For imports, validate all selected files before preview, save only after confirmation, skip existing UUIDs and duplicate bookmarks, and preserve active bookmarks when importing history.
-- Import runs offline. Resolve missing poster paths lazily by TMDB movie ID as saved rows appear. Share the path across viewings and bookmarks without overwriting edits made during the request.
+- Import runs offline. Use `MoviePoster` wherever a movie appears, including unsaved results and editors. Movie details share their existing response through `PosterLoader`. Resolve missing paths lazily by TMDB movie ID and fill gaps across viewings and bookmarks without overwriting edits. Keep TV artwork separate from movie IDs.
 
 ## When formats or behavior change
 

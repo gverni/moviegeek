@@ -118,7 +118,7 @@ struct MovieListEditor: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     HStack(spacing: 16) {
-                        Artwork(path: movie.posterPath, kind: .poster)
+                        MoviePoster(movie: movie)
                             .frame(width: 60, height: 90)
                             .clipShape(.rect(cornerRadius: 9))
                         VStack(alignment: .leading, spacing: 5) {
@@ -211,7 +211,9 @@ struct MovieListEditor: View {
                 if let existing { try library.lists.remove(existing) }
             } else {
                 let viewing = list == .watched ? Viewing(date: date, rating: rating) : nil
-                try library.lists.save(MovieEntry(id: existing?.id ?? UUID(), movie: movie, note: text, viewing: viewing))
+                var item = movie
+                item.posterPath = library.posters.path(for: movie, lists: library.lists)
+                try library.lists.save(MovieEntry(id: existing?.id ?? UUID(), movie: item, note: text, viewing: viewing))
                 if !isEditing && list == .watched {
                     library.reminders.cancel(movieID: movie.id)
                 }

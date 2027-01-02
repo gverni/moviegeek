@@ -180,7 +180,7 @@ private struct TopFilms: View {
             MovieDetail(movie: movie)
         } label: {
             VStack(alignment: .leading, spacing: 7) {
-                MoviePoster(movie: movie, saved: true, showsReelPlaceholder: true)
+                MoviePoster(movie: movie, showsReelPlaceholder: true)
                     .aspectRatio(2/3, contentMode: .fit)
                     .overlay(alignment: .topLeading) {
                         Text("\(rank)").font(.subheadline.bold())
