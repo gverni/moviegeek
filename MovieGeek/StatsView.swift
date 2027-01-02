@@ -147,7 +147,7 @@ private struct TopFilms: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Your top 5").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                Text("Your Top rated").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 Spacer()
                 if !entries.isEmpty {
                     NavigationLink("See all", value: ViewingStats.Selection.ranked)

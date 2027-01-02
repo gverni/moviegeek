@@ -159,6 +159,7 @@ final class MovieFlowTests: XCTestCase {
         XCTAssertTrue(viewings.waitForExistence(timeout: 6))
         XCTAssertEqual(viewings.value as? String, "4")
         XCTAssertEqual(app.buttons["stats-unique"].value as? String, "2")
+        XCTAssertTrue(app.staticTexts["Your Top rated"].exists)
         capture("Stats all time")
         app.buttons["stats-year-bar-2024"].tap()
         let first = app.buttons["movie-693134"]
@@ -236,6 +237,32 @@ final class MovieFlowTests: XCTestCase {
         capture("\(list) CSV in Files")
     }
 
+    func testHomeSearchOnDemand() throws {
+        let app = try launch()
+        submit("fixture", in: app)
+        let field = app.textFields.firstMatch
+        let watchlist = app.staticTexts["Watchlist"]
+        let people = app.buttons["People"]
+        XCTAssertTrue(watchlist.waitForExistence(timeout: 6))
+        XCTAssertEqual(field.placeholderValue, "Search movies or people")
+        XCTAssertFalse(people.exists)
+        XCTAssertFalse(app.buttons["Movies"].exists)
+        capture("Home before search")
+
+        field.tap()
+        XCTAssertTrue(people.waitForExistence(timeout: 3))
+        XCTAssertFalse(watchlist.exists)
+        people.tap()
+        XCTAssertEqual(field.placeholderValue, "Search people")
+        capture("People search")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(watchlist.waitForExistence(timeout: 3))
+        XCTAssertFalse(people.exists)
+        field.tap()
+        XCTAssertTrue(app.buttons["Movies"].waitForExistence(timeout: 3))
+        XCTAssertEqual(field.placeholderValue, "Search movies")
+    }
+
     func testAutomaticSearchThresholdAndSingleCharacterSubmission() throws {
         let app = try launch()
         submit("fixture", in: app)
@@ -251,6 +278,7 @@ final class MovieFlowTests: XCTestCase {
         XCTAssertTrue(result.waitForNonExistence(timeout: 2))
         field.typeText("\n")
         XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["People"].exists)
         app.buttons["Clear search"].tap()
         XCTAssertTrue(result.waitForNonExistence(timeout: 2))
         field.tap()
@@ -263,8 +291,8 @@ final class MovieFlowTests: XCTestCase {
         submit("fixture", in: app)
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        app.buttons["People"].tap()
         field.tap()
+        app.buttons["People"].tap()
         field.typeText("Villeneuve\n")
         let director = app.buttons["person-137427"].firstMatch
         XCTAssertTrue(director.waitForExistence(timeout: 5))
@@ -595,6 +623,8 @@ final class MovieFlowTests: XCTestCase {
         if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() }
         let order = app.buttons["watchlist-order"]
         XCTAssertTrue(order.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["People"].exists)
+        capture("Home with watchlist")
         XCTAssertLessThan(second.frame.minX, first.frame.minX)
         order.tap()
         app.buttons["Oldest first"].tap()

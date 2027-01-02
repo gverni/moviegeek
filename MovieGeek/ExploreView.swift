@@ -7,21 +7,37 @@ struct ExploreView: View {
     @State private var query = ""
     @State private var submittedTerm: String?
     @FocusState private var focused: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
 
     private var term: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var searching: Bool { focused || !term.isEmpty }
+
+    private var searchPrompt: String {
+        guard searching else { return "Search movies or people" }
+        return scope == .movies ? "Search movies" : "Search people"
+    }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 if !focused { header }
                 searchField
-                Picker("Search for", selection: $scope) {
-                    Text("Movies").tag(Scope.movies)
-                    Text("People").tag(Scope.people)
+                if searching {
+                    Picker("Search for", selection: $scope) {
+                        Text("Movies").tag(Scope.movies)
+                        Text("People").tag(Scope.people)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 18)
+                } else {
+                    Capsule()
+                        .fill(Color.blurple.opacity(contrast == .increased ? 1 : 0.7))
+                        .frame(height: 2)
+                        .padding(.horizontal, 20)
+                        .padding(.top, 10).padding(.bottom, 12)
+                        .accessibilityHidden(true)
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 18)
 
                 if term.count >= 2 || term == submittedTerm {
                     Group {
@@ -37,7 +53,7 @@ struct ExploreView: View {
                         }
                     }
                     .id(term)
-                } else if term.isEmpty && !focused {
+                } else if !searching {
                     WatchlistView()
                 } else {
                     Spacer(minLength: 0)
@@ -45,6 +61,9 @@ struct ExploreView: View {
             }
             .background(Color.cinema.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
+            .onChange(of: searching) {
+                if !searching { scope = .movies }
+            }
         }
     }
 
@@ -66,7 +85,7 @@ struct ExploreView: View {
         HStack(spacing: 10) {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").fontWeight(.medium).foregroundStyle(.secondary)
-                TextField(scope == .movies ? "Search movies" : "Search people", text: $query)
+                TextField(searchPrompt, text: $query)
                     .focused($focused)
                     .autocorrectionDisabled()
                     .submitLabel(.search)
@@ -126,6 +145,7 @@ struct ReelMark: Shape {
 
 private struct WatchlistView: View {
     @Environment(Library.self) private var library
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let lists = library.lists
@@ -159,16 +179,23 @@ private struct WatchlistView: View {
     }
 
     private func header(count: Int) -> some View {
-        HStack(spacing: 8) {
-            Text("Watchlist").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            if count > 0 {
-                Text(count, format: .number)
-                    .font(.caption.bold()).monospacedDigit()
-                    .foregroundStyle(Color.blurple)
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Color.blurple.opacity(0.15), in: Capsule())
+        let stacked = typeSize >= .xxLarge
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                             : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            HStack(spacing: 8) {
+                Image(systemName: "bookmark.fill")
+                    .font(.title3).foregroundStyle(Color.blurple).accessibilityHidden(true)
+                Text("Watchlist").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                if count > 0 {
+                    Text(count, format: .number)
+                        .font(.caption.bold()).monospacedDigit()
+                        .foregroundStyle(Color.blurple)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Color.blurple.opacity(0.15), in: Capsule())
+                }
             }
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
             if count > 0 { orderMenu }
         }
         .padding(.horizontal, 20)

@@ -2,7 +2,7 @@
 
 A native SwiftUI movie browser for iPhone and iPad. Built with Xcode 27 and Swift 6, targeting iOS 26 and later. No third-party packages.
 
-![Home, Watched and Settings](Screenshots/Preview.png)
+![Home with search and watchlist, Watched, Stats and Settings](Screenshots/Preview.png)
 
 Simulator previews use sample data and local copies of TMDB artwork.
 
@@ -11,7 +11,7 @@ Simulator previews use sample data and local copies of TMDB artwork.
 1. Open `MovieGeek.xcodeproj` and select the **MovieGeek** scheme.
 2. Choose an iPhone or iPad simulator and press **⌘R**. For a physical device, choose your development team in Signing & Capabilities.
 3. On first launch, paste your **API Read Access Token** from [TMDB API settings](https://www.themoviedb.org/settings/api) without the Bearer prefix. Tap **Continue**. An internet connection is required to validate the token.
-4. On **Home**, choose **Movies** or **People**. Type at least two characters and pause for half a second to search. For a one-character title like **M**, press **Search** on the keyboard. Switching the search type keeps your query.
+4. On **Home**, pick a movie from your watchlist or tap **Search movies or people** to reveal **Movies** and **People**. Type at least two characters and pause for half a second to search. For a one-character title like **M**, press **Search** on the keyboard. Switching the search type keeps your query. Cancel the search to return to your watchlist.
 5. Tap a poster to see movie details, filmmakers and cast. Tap a name in the filmmaker credits, a cast portrait or a person in the full cast list to open their profile.
 
 ## Search results
@@ -41,10 +41,10 @@ MovieGeek keeps both lists on this device and never sends notes, viewing dates o
 Open **Stats** to explore your viewing history. **All time** shows a bar for each year you logged a movie. Choose a year to see all twelve months. The selector uses the date watched, so a film released in 1980 and watched in 2026 appears under 2026.
 
 - **Viewings** includes rewatches. **Unique films** counts each TMDB movie ID once. **Avg. rating** averages all the personal scores you gave in that period. Tap a number or a bar to see the entries behind it.
-- **Your top 5** uses your latest rating for each film in the selected period. An unrated rewatch leaves an earlier score in that period eligible. The most recent rating wins a tie. Tap a poster for movie details or **See all** for the full ranking.
+- **Your Top rated** previews up to five films using your latest rating for each film in the selected period. An unrated rewatch leaves an earlier score in that period eligible. The most recent rating wins a tie. Tap a poster for movie details or **See all** for the full ranking.
 - **Your ratings** counts every scored viewing. **Blue Seven** shows the percentage of those ratings that were 7/10. Tap it to revisit those movies.
 
-Calculations work offline for both imported and manually logged viewings. When you’re online, Stats looks up missing posters as films appear in **Your top 5** or any Stats list. Opening a movie also fills in missing posters across your library using the artwork returned with its details.
+Calculations work offline for both imported and manually logged viewings. When you’re online, Stats looks up missing posters as films appear in **Your Top rated** or any Stats list. Opening a movie also fills in missing posters across your library using the artwork returned with its details.
 
 ## Watching now
 
