@@ -28,6 +28,10 @@ struct Viewing: Codable, Sendable {
     }
 
     var date: Date { Calendar(identifier: .gregorian).date(from: day) ?? .distantPast }
+    var year: Int { day.year ?? 0 }
+    var month: Int { day.month ?? 0 }
+    // Compare stored calendar days without constructing a Date for each sort comparison.
+    var dayOrder: Int { year * 10_000 + month * 100 + (day.day ?? 0) }
     var dateLabel: String { date.formatted(.dateTime.day().month(.abbreviated).year()) }
 }
 
@@ -79,7 +83,7 @@ final class MovieLists {
     func entries(in list: MovieList) -> [MovieEntry] {
         let items = entries.filter { $0.list == list }
         if list == .watched {
-            return items.sorted { ($0.viewing?.date ?? .distantPast) > ($1.viewing?.date ?? .distantPast) }
+            return items.sorted { ($0.viewing?.dayOrder ?? 0) > ($1.viewing?.dayOrder ?? 0) }
         }
         let newest = items.sorted { ($0.savedAt ?? .distantPast) > ($1.savedAt ?? .distantPast) }
         return watchlistOrder == .newest ? newest : Array(newest.reversed())
@@ -87,7 +91,7 @@ final class MovieLists {
 
     func history(for movie: Movie) -> [MovieEntry] {
         entries.filter { $0.movie.id == movie.id && $0.viewing != nil }
-            .sorted { ($0.viewing?.date ?? .distantPast) > ($1.viewing?.date ?? .distantPast) }
+            .sorted { ($0.viewing?.dayOrder ?? 0) > ($1.viewing?.dayOrder ?? 0) }
     }
 
     func entry(for movie: Movie, in list: MovieList) -> MovieEntry? {

@@ -17,6 +17,9 @@ struct MovieGeekApp: App {
                         Tab("Watched", systemImage: "eye") {
                             WatchedView()
                         }
+                        Tab("Stats", systemImage: "chart.bar.fill") {
+                            StatsView()
+                        }
                         Tab("Settings", systemImage: "gearshape") {
                             SettingsView()
                         }
@@ -74,6 +77,18 @@ final class Library {
 
         makeCatalog = factory
         lists = MovieLists(file: file, defaults: preferences)
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-uiTesting"),
+           ProcessInfo.processInfo.arguments.contains("-resetUITests"),
+           let csv = ProcessInfo.processInfo.environment["fixture/watched.csv"] {
+            do {
+                let entries = try MovieCSV.parse(Data(csv.utf8))
+                try lists.apply(lists.preview(entries))
+            } catch {
+                assertionFailure("Invalid UI test library: \(error)")
+            }
+        }
+        #endif
         let reminders = WatchingReminders(scheduler: scheduler, defaults: preferences)
         self.reminders = reminders
         notificationDelegate = scheduler is SystemReminders ? WatchingNotificationDelegate(reminders: reminders) : nil

@@ -67,6 +67,22 @@ struct CatalogTests {
         #expect(detail.credits?.directors.map(\.name) == ["Denis Villeneuve"])
     }
 
+    @Test func detailKeepsKnownPosterAndRejectsMismatchedMovie() async throws {
+        let catalog = Catalog(token: "mock") { request in
+            let url = try #require(request.url)
+            let response = try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil))
+            let json = #"{"id":1,"title":"Film","poster_path":null}"#
+            return (Data(json.utf8), response)
+        }
+        let seed = #"{"id":1,"title":"Film","poster_path":"/existing.jpg"}"#
+        let movie = try Catalog.decode(Movie.self, from: Data(seed.utf8))
+        let detail = try await catalog.detail(for: movie)
+        #expect(detail.posterPath == "/existing.jpg")
+
+        let other = try Catalog.decode(Movie.self, from: Data(#"{"id":2,"title":"Other"}"#.utf8))
+        await #expect(throws: CatalogError.unavailable) { try await catalog.detail(for: other) }
+    }
+
     @Test func invalidToken() async {
         let catalog = Catalog(token: "invalid") { request in
             let url = try #require(request.url)

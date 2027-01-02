@@ -10,6 +10,13 @@ struct MovieDetail: View {
     @State private var attempt = 0
     private var film: Movie { loaded ?? movie }
 
+    // Carry the poster into new viewings and reminders without copying the full credits.
+    private var libraryMovie: Movie {
+        var item = movie
+        item.posterPath = film.posterPath
+        return item
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -24,7 +31,7 @@ struct MovieDetail: View {
                     }
                 VStack(alignment: .leading, spacing: 22) {
                     summary
-                    MovieListActions(movie: movie, runtime: film.runtime,
+                    MovieListActions(movie: libraryMovie, runtime: film.runtime,
                                      loadingRuntime: film.runtime == nil && loaded == nil && errorMessage == nil)
                     if let overview = film.overview, !overview.isEmpty {
                         Text(overview)
@@ -74,7 +81,11 @@ struct MovieDetail: View {
             guard loaded == nil else { return }
             errorMessage = nil
             do {
-                loaded = try await library.catalog?.detail(for: movie)
+                guard let detail = try await library.catalog?.detail(for: movie) else { return }
+                loaded = detail
+                if let path = detail.posterPath {
+                    try? library.lists.savePoster(path, for: movie.id)
+                }
             } catch {
                 if !Task.isCancelled { errorMessage = error.localizedDescription }
             }

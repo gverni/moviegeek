@@ -36,6 +36,16 @@ The **Watched** tab shows one row per movie, ordered by the latest viewing date.
 
 MovieGeek keeps both lists on this device and never sends notes, viewing dates or personal ratings to TMDB. Version 1.1 uses the same `MovieLibrary.json` file as version 1.0. Your watchlist and viewing history carry over when you update.
 
+## Stats
+
+Open **Stats** to explore your viewing history. **All time** shows a bar for each year you logged a movie. Choose a year to see all twelve months. The selector uses the date watched, so a film released in 1980 and watched in 2026 appears under 2026.
+
+- **Viewings** includes rewatches. **Unique films** counts each TMDB movie ID once. **Avg. rating** averages all the personal scores you gave in that period. Tap a number or a bar to see the entries behind it.
+- **Your top 5** uses your latest rating for each film in the selected period. An unrated rewatch leaves an earlier score in that period eligible. The most recent rating wins a tie. Tap a poster for movie details or **See all** for the full ranking.
+- **Your ratings** counts every scored viewing. **Blue Seven** shows the percentage of those ratings that were 7/10. Tap it to revisit those movies.
+
+Calculations work offline for both imported and manually logged viewings. When you’re online, Stats looks up missing posters as films appear in **Your top 5** or any Stats list. Opening a movie also fills in missing posters across your library using the artwork returned with its details.
+
 ## Watching now
 
 ![Watching menu, first-use explanation and active reminder](Screenshots/Watching.png)
@@ -83,7 +93,9 @@ Open **Settings → Export movies** and save either list to Files. Save both to 
 - **MovieGeek-Watched.csv** contains one row per viewing with its own UUID, calendar date (YYYY-MM-DD), optional personal rating out of 10, review and original watchlist note. Newest viewings come first.
 - **MovieGeek-Watchlist.csv** contains one row per bookmarked movie with its UUID, UTC save timestamp and optional watchlist note. It uses your selected sort order.
 
-Open **Settings → Import MovieGeek CSV** to select either or both files. MovieGeek checks the whole selection on device, then shows proposed additions and a duplicate count. Confirm to save everything in one operation or cancel to leave the library unchanged. A malformed file stops the entire import. The import itself runs offline and trusts the supplied TMDB movie IDs. When a saved movie has no poster path, Watched and Home look it up by ID as you scroll. MovieGeek saves the path for all viewings and bookmarks of that movie, including previously imported entries. If TMDB has no poster or the network is unavailable, the row keeps its placeholder.
+Open **Settings → Import MovieGeek CSV** to select either or both files. MovieGeek checks the whole selection on device, then shows proposed additions and a duplicate count. Confirm to save everything in one operation or cancel to leave the library unchanged. A malformed file stops the entire import. The import itself runs offline and trusts the supplied TMDB movie IDs.
+
+When a saved movie has no poster path, Home, Watched and Stats look it up by ID as you scroll. MovieGeek saves the path for all viewings and bookmarks of that movie, including previously imported entries. If TMDB has no poster or the network is unavailable, the row keeps its placeholder.
 
 Import keeps existing data. A known entry UUID is skipped, as is any bookmark for an already bookmarked movie. New viewing UUIDs are independent, even for the same movie on the same date. Importing historical viewings preserves active bookmarks. Keep the IDs unchanged to avoid duplicating viewings when you import the same data again.
 

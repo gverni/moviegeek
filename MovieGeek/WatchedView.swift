@@ -37,7 +37,7 @@ struct WatchedView: View {
     }
 }
 
-private struct WatchedRow: View {
+struct WatchedRow: View {
     let entry: MovieEntry
     let viewing: Viewing
     let count: Int

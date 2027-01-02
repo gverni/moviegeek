@@ -2,7 +2,7 @@ import XCTest
 
 @MainActor
 final class MovieFlowTests: XCTestCase {
-    private func launch() throws -> XCUIApplication {
+    private func launch(history: String? = nil) throws -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-resetUITests"]
@@ -36,6 +36,7 @@ final class MovieFlowTests: XCTestCase {
             """,
             "fixture/3/movie/693134": try String(contentsOf: detail, encoding: .utf8)
         ]
+        app.launchEnvironment["fixture/watched.csv"] = history
         app.launch()
         XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 8))
         return app
@@ -114,6 +115,8 @@ final class MovieFlowTests: XCTestCase {
         XCTAssertTrue(watched.waitForExistence(timeout: 6))
         watched.tap()
         XCTAssertTrue(app.staticTexts["No watched movies yet"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Stats"].tap()
+        XCTAssertTrue(app.staticTexts["No stats yet"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Home"].tap()
         let field = app.textFields.firstMatch
         field.tap()
@@ -125,6 +128,10 @@ final class MovieFlowTests: XCTestCase {
         app.buttons["Save as watched"].tap()
         XCTAssertTrue(app.buttons["edit-viewing"].firstMatch.waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
+        app.tabBars.buttons["Stats"].tap()
+        XCTAssertTrue(app.buttons["stats-viewings"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["stats-viewings"].value as? String, "1")
+        XCTAssertFalse(app.buttons["stats-average"].isEnabled)
         watched.tap()
         XCTAssertTrue(movie.waitForExistence(timeout: 5))
         app.tabBars.buttons["Settings"].tap()
@@ -133,6 +140,91 @@ final class MovieFlowTests: XCTestCase {
         app.tabBars.buttons["Home"].tap()
         XCTAssertTrue(app.buttons["movie-438631"].waitForExistence(timeout: 5))
         checkExport("Watched", in: app)
+    }
+
+    func testStatsPeriodsAndDrillDowns() throws {
+        let history = """
+        Viewing ID,TMDB ID,Title,Release year,TMDB URL,Poster path,TMDB score,Date watched,Rating out of 10,Review,Original watchlist note
+        00000000-0000-0000-0000-000000000001,693134,Dune: Part Two,2024,,,8.1,2024-09-04,6,First viewing,
+        00000000-0000-0000-0000-000000000002,438631,Dune,2021,,,7.8,2025-02-03,7,February viewing,
+        00000000-0000-0000-0000-000000000003,693134,Dune: Part Two,2024,,,8.1,2025-04-21,9,Second viewing,
+        00000000-0000-0000-0000-000000000004,438631,Dune,2021,,,7.8,2025-07-14,,Summer viewing,
+        """
+        let app = try launch(history: history)
+        submit("fixture", in: app)
+        let tab = app.descendants(matching: .any)["Stats"].firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 6))
+        tab.tap()
+        let viewings = app.buttons["stats-viewings"]
+        XCTAssertTrue(viewings.waitForExistence(timeout: 6))
+        XCTAssertEqual(viewings.value as? String, "4")
+        XCTAssertEqual(app.buttons["stats-unique"].value as? String, "2")
+        capture("Stats all time")
+        app.buttons["stats-year-bar-2024"].tap()
+        let first = app.buttons["movie-693134"]
+        let second = app.buttons["movie-438631"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertFalse(second.exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["stats-year-2025"].tap()
+        XCTAssertTrue(app.buttons["stats-month-bar-2"].waitForExistence(timeout: 5))
+        XCTAssertEqual(viewings.value as? String, "3")
+        capture("Stats by month")
+        app.buttons["stats-month-bar-2"].tap()
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        XCTAssertFalse(first.exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["stats-ranking"].tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertLessThan(first.frame.minY, second.frame.minY)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.swipeUp()
+        let seven = app.buttons["stats-blue-seven"]
+        XCTAssertTrue(seven.waitForExistence(timeout: 5))
+        capture("Personal ratings")
+        app.buttons["stats-rating-bar-7"].tap()
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        XCTAssertFalse(first.exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        seven.tap()
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        second.tap()
+        XCTAssertTrue(app.buttons["Watch again"].waitForExistence(timeout: 5))
+    }
+
+    func testStatsLongHistory() throws {
+        var history = "Viewing ID,TMDB ID,Title,Release year,TMDB URL,Poster path,TMDB score,Date watched,Rating out of 10,Review,Original watchlist note\n"
+        let titles = ["Dune: Part Two", "Arrival", "Moon", "Heat", "Fargo", "Solaris"]
+        for year in 2016...2025 {
+            for month in 1...12 {
+                for index in 0...((year + month) % 6) {
+                    let title = titles[index]
+                    let id = index == 0 ? 693134 : index
+                    let day = String(format: "%d-%02d-%02d", year, month, 10 + index)
+                    history += [UUID().uuidString, String(id), title, "", "", "", "", day,
+                                String(10 - index), "", ""].joined(separator: ",") + "\n"
+                }
+            }
+        }
+        let app = try launch(history: history)
+        submit("fixture", in: app)
+        let tab = app.descendants(matching: .any)["Stats"].firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 6))
+        tab.tap()
+        let years = app.buttons["stats-years"]
+        XCTAssertTrue(years.waitForExistence(timeout: 5))
+        capture("Ten years")
+        years.tap()
+        app.buttons["2025"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["stats-month-bar-1"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["stats-viewings"].value as? String, "42")
+        XCTAssertEqual(app.buttons["stats-unique"].value as? String, "6")
+        capture("One year")
+        app.buttons["stats-unique"].tap()
+        XCTAssertTrue(app.buttons["movie-693134"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["stats-top-693134"].tap()
+        XCTAssertTrue(app.buttons["Watch again"].waitForExistence(timeout: 5))
     }
 
     private func checkExport(_ list: String, in app: XCUIApplication) {

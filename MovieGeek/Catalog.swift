@@ -51,7 +51,10 @@ struct Catalog: Sendable {
     }
 
     func detail(for movie: Movie) async throws -> Movie {
-        return try await fetch("movie/\(movie.id)", items: [URLQueryItem(name: "append_to_response", value: "credits")])
+        var detail: Movie = try await fetch("movie/\(movie.id)", items: [URLQueryItem(name: "append_to_response", value: "credits")])
+        guard detail.id == movie.id else { throw CatalogError.unavailable }
+        if detail.posterPath?.isEmpty != false { detail.posterPath = movie.posterPath }
+        return detail
     }
 
     func posterPath(for movieID: Int) async throws -> String? {

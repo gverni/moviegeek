@@ -44,13 +44,15 @@ App sources are in `MovieGeek/`. Follow the existing SwiftUI and Observation pat
 | Home, search and pagination | `ExploreView.swift`, `PagedResults.swift` |
 | Movie and person details, shared credits | `MovieDetail.swift`, `PersonDetail.swift`, `Collaborators.swift`, `RelatedMovies.swift` |
 | Library, viewing history and ratings | `MovieLists.swift`, `MovieListEditor.swift`, `WatchedView.swift` |
+| Stats, chart navigation and ranking | `ViewingStats.swift`, `StatsView.swift`, `StatsChart.swift`, `ViewingStatsTests.swift` |
 | Watching, local reminders and notification actions | `WatchingButton.swift`, `WatchingReminders.swift`, `MovieGeekApp.swift`, `ExploreView.swift` |
 | Shared artwork, poster recovery and colors | `Components.swift`, `MoviePoster.swift` |
 | CSV files, import preview and merge | `MovieCSV.swift`, `SettingsView.swift`, `MovieLists.swift` |
 
 ## Behavior to preserve
 
-- Keep the dark cinema background, blurple accent, Dynamic Type support and adaptive layouts. Home shows the watchlist outside search. Watched and Settings have separate navigation stacks.
+- Keep the dark cinema background, blurple accent, Dynamic Type support and adaptive layouts. Home shows the watchlist outside search. Watched, Stats and Settings have separate navigation stacks.
+- Stats works from local history in newest-first order. Filter by date watched before grouping. Include rewatches in activity and all scored viewings in rating statistics. Rank each movie once by its latest personal rating in the selected period. Keep chart counts and their corresponding lists in sync.
 - Automatic search waits 500 ms after at least two trimmed characters. Explicit keyboard submission supports one-character titles. Only query the active scope and respect task cancellation.
 - Use TMDB IDs for identity. Group filmographies by department. Find related requires **all** selected people in any role and excludes the starting movie.
 - Validate a replacement TMDB read token before saving it. Disconnect removes the token and keeps both lists. Keep tokens, personal CSVs and real viewing data out of source control, logs and test fixtures. Send only catalog queries and IDs to TMDB, never personal notes, ratings or viewing dates.
